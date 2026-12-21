@@ -264,7 +264,7 @@ public class AuthenticationProcessor {
     }
 
     public void clearAuthenticatedUser() {
-        getAuthenticationSession().setAuthenticatedUser(null);
+        resetFlow();
     }
 
     public URI getRefreshUrl(boolean authSessionIdParam) {
@@ -292,6 +292,7 @@ public class AuthenticationProcessor {
         FormMessage errorMessage;
         FormMessage successMessage;
         List<AuthenticationSelectionOption> authenticationSelections;
+        private boolean userReset;
 
         private Result(AuthenticationExecutionModel execution, Authenticator authenticator, List<AuthenticationExecutionModel> currentExecutions) {
             this.execution = execution;
@@ -342,7 +343,7 @@ public class AuthenticationProcessor {
 
         @Override
         public FlowStatus getStatus() {
-            return status;
+            return userReset ? FlowStatus.FLOW_RESET : status;
         }
 
         public ClientAuthenticator getClientAuthenticator() {
@@ -422,6 +423,7 @@ public class AuthenticationProcessor {
         @Override
         public void clearUser() {
             clearAuthenticatedUser();
+            userReset = true;
         }
 
         @Override
@@ -881,6 +883,7 @@ public class AuthenticationProcessor {
 
     public void resetFlow() {
         resetFlow(authenticationSession, flowPath);
+        userSession = null;
 
         if (afterResetListener != null) {
             afterResetListener.run();
@@ -890,10 +893,7 @@ public class AuthenticationProcessor {
     public static void resetFlow(AuthenticationSessionModel authSession, String flowPath) {
         logger.debug("RESET FLOW");
         authSession.getParentSession().setTimestamp(Time.currentTime());
-        authSession.setAuthenticatedUser(null);
-        authSession.clearExecutionStatus();
-        authSession.clearUserSessionNotes();
-        authSession.clearAuthNotes();
+        authSession.resetAuthentication();
 
         authSession.setAction(CommonClientSessionModel.Action.AUTHENTICATE.name());
 
