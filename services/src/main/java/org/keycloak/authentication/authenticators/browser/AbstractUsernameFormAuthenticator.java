@@ -21,6 +21,7 @@ import org.jboss.logging.Logger;
 import org.keycloak.authentication.AbstractFormAuthenticator;
 import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.authentication.AuthenticationFlowError;
+import org.keycloak.authentication.AuthenticationFlowException;
 import org.keycloak.credential.hash.PasswordHashProvider;
 import org.keycloak.events.Details;
 import org.keycloak.events.Errors;
@@ -142,13 +143,11 @@ public abstract class AbstractUsernameFormAuthenticator extends AbstractFormAuth
 
 
     public boolean validateUserAndPassword(AuthenticationFlowContext context, MultivaluedMap<String, String> inputData)  {
-        context.clearUser();
         UserModel user = getUser(context, inputData);
         return user != null && validatePassword(context, user, inputData) && validateUser(context, user, inputData);
     }
 
     public boolean validateUser(AuthenticationFlowContext context, MultivaluedMap<String, String> inputData) {
-        context.clearUser();
         UserModel user = getUser(context, inputData);
         return user != null && validateUser(context, user, inputData);
     }
@@ -183,6 +182,12 @@ public abstract class AbstractUsernameFormAuthenticator extends AbstractFormAuth
             return user;
         }
 
+        // The selected user cannot change during the flow (CVE-2026-127227); a different user requires a flow reset.
+        UserModel selectedUser = context.getUser();
+        boolean conflictingUser = user != null && selectedUser != null && !selectedUser.getId().equals(user.getId());
+        if (conflictingUser) {
+            throw new AuthenticationFlowException(AuthenticationFlowError.USER_CONFLICT);
+        }
         testInvalidUser(context, user);
         return user;
     }
@@ -233,9 +238,6 @@ public abstract class AbstractUsernameFormAuthenticator extends AbstractFormAuth
             context.failureChallenge(AuthenticationFlowError.INVALID_CREDENTIALS, challengeResponse);
         }
 
-        if (clearUser) {
-            context.clearUser();
-        }
         return false;
     }
 

@@ -20,6 +20,7 @@ import org.keycloak.models.ClientModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
+import org.keycloak.models.session.AuthenticationSessionUtils;
 import org.keycloak.sessions.AuthenticationSessionModel;
 import org.keycloak.sessions.RootAuthenticationSessionModel;
 
@@ -82,9 +83,17 @@ public class MapAuthenticationSessionAdapter implements AuthenticationSessionMod
 
     @Override
     public void setAuthenticatedUser(UserModel user) {
+        AuthenticationSessionUtils.validateUserChange(entity.getAuthUserId(), user);
         String userId = (user == null) ? null : user.getId();
         parent.setUpdated(!Objects.equals(userId, entity.getAuthUserId()));
         entity.setAuthUserId(userId);
+    }
+
+    @Override
+    public void resetAuthentication() {
+        parent.setUpdated(entity.getAuthUserId() != null);
+        entity.setAuthUserId(null);
+        AuthenticationSessionUtils.clearAuthenticationProgress(this);
     }
 
     @Override

@@ -27,6 +27,7 @@ import org.keycloak.models.ClientModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
+import org.keycloak.models.session.AuthenticationSessionUtils;
 import org.keycloak.models.sessions.infinispan.entities.AuthenticationSessionEntity;
 import org.keycloak.sessions.AuthenticationSessionModel;
 import org.keycloak.sessions.RootAuthenticationSessionModel;
@@ -286,8 +287,16 @@ public class AuthenticationSessionAdapter implements AuthenticationSessionModel 
 
     @Override
     public void setAuthenticatedUser(UserModel user) {
+        AuthenticationSessionUtils.validateUserChange(entity.getAuthUserId(), user);
         if (user == null) entity.setAuthUserId(null);
         else entity.setAuthUserId(user.getId());
+        update();
+    }
+
+    @Override
+    public void resetAuthentication() {
+        entity.setAuthUserId(null);
+        AuthenticationSessionUtils.clearAuthenticationProgress(this);
         update();
     }
 

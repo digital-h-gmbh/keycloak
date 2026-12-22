@@ -53,7 +53,6 @@ public class IdpUsernamePasswordForm extends UsernamePasswordForm {
     @Override
     protected boolean validateForm(AuthenticationFlowContext context, MultivaluedMap<String, String> formData) {
         Optional<UserModel> existingUser = getExistingUser(context);
-        existingUser.ifPresent(context::setUser);
 
         boolean result = validateUserAndPassword(context, formData);
 
